@@ -1,0 +1,31 @@
+name: "UniFi Tageslimit Manager"
+version: "1.1.0"
+slug: "limit_manager"
+description: "Überwacht tägliche Datenlimits (Upload + Download) pro UniFi-Gerät alle 5 Minuten mit Reset-Zeitpunkt und Bonus-MB."
+arch:
+  - amd64
+  - aarch64
+  - armv7
+init: false
+ingress: true
+ingress_port: 8099
+panel_icon: "mdi:chart-donut"
+panel_title: "Datenlimit"
+ports:
+  8099/tcp: null
+options:
+  unifi_host: "192.168.1.1"
+  unifi_port: 443
+  unifi_site: "default"
+  unifi_api_key: ""
+  unifi_verify_ssl: false
+  poll_interval_seconds: 300
+  dry_run: true
+schema:
+  unifi_host: str
+  unifi_port: port
+  unifi_site: str
+  unifi_api_key: password
+  unifi_verify_ssl: bool
+  poll_interval_seconds: int(30,3600)
+  dry_run: bool

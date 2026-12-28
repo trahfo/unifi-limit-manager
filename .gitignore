@@ -1,0 +1,6 @@
+frontend/node_modules/
+data/
+__pycache__/
+*.py[cod]
+*.tar.gz
+.DS_Store
