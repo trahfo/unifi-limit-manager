@@ -5,7 +5,6 @@ All notable changes to **UniFi Limit Manager** will be documented in this file.
 ## [1.2.0] - 2026-12-29
 
 ### Added
-- **Konfigurierbares Prüfintervall in den UniFi Gateway Einstellungen:** Das Abfrageintervall lässt sich jetzt direkt in den Gateway-Einstellungen in Sekunden festlegen (Bereich 30–3600 Sek., Standard: 300 Sek. = 5 Min.).
 - **App-Icon & Favicon:** Neues SVG-Icon (`favicon.svg`), das sowohl als Browser-Favicon als auch vor dem Titel im Header verwendet wird.
 - **Versions-Pill:** Die aktuelle Version (`v1.2.0`) wird nun als Pill direkt neben dem Titel „UniFi Limit Manager“ angezeigt.
 
