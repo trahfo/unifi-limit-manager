@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
+import { fmtInterval } from '../utils/format.js';
 import { EyeIcon, EyeOffIcon } from './Icons.jsx';
 import Modal from './Modal.jsx';
 
 /**
- * Modal for configuring UniFi Gateway connection details, API key, and Dry-Run test mode.
+ * Modal for configuring UniFi Gateway connection details, API key, polling interval, and Dry-Run test mode.
  */
 export default function GatewaySettingsModal({ open, state, busy, onClose, onSave }) {
   const [apiKey, setApiKey] = useState('');
@@ -11,6 +12,7 @@ export default function GatewaySettingsModal({ open, state, busy, onClose, onSav
   const [host, setHost] = useState('');
   const [port, setPort] = useState(443);
   const [site, setSite] = useState('default');
+  const [pollIntervalSeconds, setPollIntervalSeconds] = useState(300);
   const [dryRun, setDryRun] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
 
@@ -21,6 +23,7 @@ export default function GatewaySettingsModal({ open, state, busy, onClose, onSav
       setHost(state.unifi_host_raw || '192.168.1.1');
       setPort(state.unifi_port || 443);
       setSite(state.unifi_site || 'default');
+      setPollIntervalSeconds(state.settings?.poll_interval_seconds ?? 300);
       setDryRun(Boolean(state.settings?.dry_run));
       setConfirmClear(false);
     }
@@ -28,11 +31,13 @@ export default function GatewaySettingsModal({ open, state, busy, onClose, onSav
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const clampedInterval = Math.max(30, Math.min(3600, Math.round(Number(pollIntervalSeconds) || 300)));
     const payload = {
       dry_run: Boolean(dryRun),
       unifi_host: host.trim(),
       unifi_port: Number(port),
       unifi_site: site.trim(),
+      poll_interval_seconds: clampedInterval,
     };
     if (apiKey.trim()) {
       payload.unifi_api_key = apiKey.trim();
@@ -118,6 +123,23 @@ export default function GatewaySettingsModal({ open, state, busy, onClose, onSav
               required
             />
           </div>
+        </div>
+
+        <div className="field">
+          <label htmlFor="gateway-poll-interval">Prüfintervall (Sekunden)</label>
+          <input
+            id="gateway-poll-interval"
+            type="number"
+            min="30"
+            max="3600"
+            step="10"
+            value={pollIntervalSeconds}
+            onChange={(e) => setPollIntervalSeconds(e.target.value)}
+            required
+          />
+          <span className="field-hint">
+            Standard: 300 Sek. (5 Min.). Aktuell gewählt: <strong>{fmtInterval(pollIntervalSeconds)}</strong> ({pollIntervalSeconds} Sek., Bereich 30–3600 Sek.).
+          </span>
         </div>
 
         <div className="gateway-toggle-box">

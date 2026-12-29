@@ -8,7 +8,10 @@ import GroupModal from './components/GroupModal.jsx';
 import IntervalModal from './components/IntervalModal.jsx';
 import LoginScreen from './components/LoginScreen.jsx';
 import StatCards from './components/StatCards.jsx';
-import { fmtInterval, fmtTime } from './utils/format.js';
+import { fmtTime } from './utils/format.js';
+import pkg from '../package.json';
+
+const APP_VERSION = pkg.version;
 
 export default function App() {
   const [authChecked, setAuthChecked] = useState(false);
@@ -167,7 +170,13 @@ export default function App() {
   if (!authChecked) {
     return (
       <div className="app">
-        <h1>UniFi Limit Manager</h1>
+        <div className="header-brand">
+          <img src="./favicon.svg" alt="" className="app-logo" width="32" height="32" />
+          <div className="header-title-row">
+            <h1>UniFi Limit Manager</h1>
+            <span className="version-pill">v{APP_VERSION}</span>
+          </div>
+        </div>
         <p className="subtitle">Prüfe Sitzung…</p>
       </div>
     );
@@ -188,9 +197,15 @@ export default function App() {
     return (
       <div className="app">
         <header className="header">
-          <div>
-            <h1>UniFi Limit Manager</h1>
-            <p className="subtitle">{error ? `Fehler: ${error}` : 'Lade Daten…'}</p>
+          <div className="header-brand">
+            <img src="./favicon.svg" alt="" className="app-logo" width="34" height="34" />
+            <div>
+              <div className="header-title-row">
+                <h1>UniFi Limit Manager</h1>
+                <span className="version-pill">v{APP_VERSION}</span>
+              </div>
+              <p className="subtitle">{error ? `Fehler: ${error}` : 'Lade Daten…'}</p>
+            </div>
           </div>
           <div className="header-actions">
             <AccountMenu
@@ -218,11 +233,12 @@ export default function App() {
   return (
     <div className="app">
       <header className="header">
-        <div>
-          <h1>UniFi Limit Manager</h1>
-          <p className="subtitle">
-            Lokal gehostet · Prüft alle {fmtInterval(settings.poll_interval_seconds)} · Upload + Download kombiniert
-          </p>
+        <div className="header-brand">
+          <img src="./favicon.svg" alt="" className="app-logo" width="34" height="34" />
+          <div className="header-title-row">
+            <h1>UniFi Limit Manager</h1>
+            <span className="version-pill">v{APP_VERSION}</span>
+          </div>
         </div>
         <div className="header-actions">
           <AccountMenu
