@@ -230,6 +230,15 @@ class QuotaRequestHandler(BaseHTTPRequestHandler):
             if not user:
                 return
 
+            if path == "/api/auth/email":
+                updated = self.auth.change_email(
+                    user_id=user["id"],
+                    current_password=str(body.get("current_password") or ""),
+                    new_email=str(body.get("new_email") or ""),
+                )
+                self._send_json(HTTPStatus.OK, {"ok": True, "user": updated})
+                return
+
             if path == "/api/auth/password":
                 updated = self.auth.change_password(
                     user_id=user["id"],

@@ -4,9 +4,16 @@ import { EyeIcon, EyeOffIcon, LogOutIcon } from './Icons.jsx';
 import Modal from './Modal.jsx';
 
 /**
- * Account modal showing the signed-in user, password update form, and logout button.
+ * Account modal showing the signed-in user, email/password update forms, and logout button.
  */
 export default function AccountModal({ open, user, onClose, onUserUpdated, onLogout }) {
+  const [newEmail, setNewEmail] = useState('');
+  const [emailPassword, setEmailPassword] = useState('');
+  const [showEmailPw, setShowEmailPw] = useState(false);
+  const [emailBusy, setEmailBusy] = useState(false);
+  const [emailError, setEmailError] = useState('');
+  const [emailSuccess, setEmailSuccess] = useState('');
+
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -18,6 +25,12 @@ export default function AccountModal({ open, user, onClose, onUserUpdated, onLog
 
   useEffect(() => {
     if (open) {
+      setNewEmail('');
+      setEmailPassword('');
+      setShowEmailPw(false);
+      setEmailError('');
+      setEmailSuccess('');
+
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
@@ -27,6 +40,47 @@ export default function AccountModal({ open, user, onClose, onUserUpdated, onLog
       setSuccess('');
     }
   }, [open]);
+
+  const handleEmailSubmit = async (e) => {
+    e.preventDefault();
+    setEmailError('');
+    setEmailSuccess('');
+
+    const trimmedEmail = newEmail.trim().toLowerCase();
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setEmailError('Bitte eine gültige E-Mail-Adresse eingeben.');
+      return;
+    }
+    if (trimmedEmail === (user?.email || '').toLowerCase()) {
+      setEmailError('Die neue E-Mail-Adresse entspricht der aktuellen.');
+      return;
+    }
+    if (!emailPassword) {
+      setEmailError('Bitte das aktuelle Passwort zur Bestätigung eingeben.');
+      return;
+    }
+
+    setEmailBusy(true);
+    try {
+      const data = await api('/auth/email', {
+        method: 'POST',
+        body: JSON.stringify({
+          new_email: trimmedEmail,
+          current_password: emailPassword,
+        }),
+      });
+      setNewEmail('');
+      setEmailPassword('');
+      setEmailSuccess('E-Mail-Adresse wurde erfolgreich geändert.');
+      if (data?.user && onUserUpdated) {
+        onUserUpdated(data.user);
+      }
+    } catch (err) {
+      setEmailError(err.message || 'E-Mail-Adresse konnte nicht geändert werden.');
+    } finally {
+      setEmailBusy(false);
+    }
+  };
 
   const handlePasswordSubmit = async (e) => {
     e.preventDefault();
@@ -97,7 +151,67 @@ export default function AccountModal({ open, user, onClose, onUserUpdated, onLog
           </div>
         )}
 
-        <form className="modal-form" onSubmit={handlePasswordSubmit}>
+        <form className="modal-form account-section" onSubmit={handleEmailSubmit}>
+          <div className="devices-header" style={{ marginBottom: 0 }}>
+            E-Mail-Adresse ändern
+          </div>
+
+          {emailError && (
+            <div className="banner error" style={{ marginBottom: 0 }}>
+              {emailError}
+            </div>
+          )}
+          {emailSuccess && (
+            <div className="banner ok" style={{ marginBottom: 0 }}>
+              {emailSuccess}
+            </div>
+          )}
+
+          <div className="field">
+            <label htmlFor="acc-new-email">Neue E-Mail-Adresse</label>
+            <input
+              id="acc-new-email"
+              type="email"
+              autoComplete="email"
+              placeholder={user?.email || 'name@example.com'}
+              value={newEmail}
+              onChange={(e) => setNewEmail(e.target.value)}
+              disabled={emailBusy || busy}
+              required
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="acc-email-pw">Aktuelles Passwort (Bestätigung)</label>
+            <div className="input-with-btn">
+              <input
+                id="acc-email-pw"
+                type={showEmailPw ? 'text' : 'password'}
+                autoComplete="current-password"
+                value={emailPassword}
+                onChange={(e) => setEmailPassword(e.target.value)}
+                disabled={emailBusy || busy}
+                required
+              />
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setShowEmailPw((v) => !v)}
+                aria-label={showEmailPw ? 'Passwort verbergen' : 'Passwort anzeigen'}
+              >
+                {showEmailPw ? <EyeOffIcon /> : <EyeIcon />}
+              </button>
+            </div>
+          </div>
+
+          <div className="modal-actions">
+            <button type="submit" className="btn primary" disabled={emailBusy || busy}>
+              {emailBusy ? 'Speichere…' : 'E-Mail ändern'}
+            </button>
+          </div>
+        </form>
+
+        <form className="modal-form account-section" onSubmit={handlePasswordSubmit}>
           <div className="devices-header" style={{ marginBottom: 0 }}>
             Passwort ändern
           </div>

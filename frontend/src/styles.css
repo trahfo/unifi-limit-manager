@@ -1249,6 +1249,11 @@ input:focus, select:focus {
   flex-shrink: 0;
 }
 
+.account-section {
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
 .account-footer {
   padding-top: 14px;
   border-top: 1px solid var(--border);

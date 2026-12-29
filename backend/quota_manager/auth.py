@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import re
 import secrets
 import threading
 import time
@@ -18,6 +19,7 @@ from .time_utils import now_iso, now_local
 MIN_PASSWORD_LENGTH = 8
 DEFAULT_PBKDF2_ITERATIONS = 600_000
 MAX_USER_AGENT_LENGTH = 256
+_EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 
 
 def _hash_token(token: str) -> str:
@@ -276,6 +278,34 @@ class AuthService:
         if not token:
             return
         self.db.delete_session(_hash_token(token))
+
+    def change_email(
+        self,
+        user_id: int,
+        current_password: str | SecretStr,
+        new_email: str,
+    ) -> dict[str, Any]:
+        user = self.db.get_user_by_id(user_id)
+        if not user:
+            raise KeyError("Benutzer nicht gefunden.")
+        raw_current = _reveal_secret(current_password)
+        if not raw_current or not self.hasher.verify(raw_current, user["password_hash"]):
+            raise ValueError("Aktuelles Passwort ist falsch.")
+
+        norm_email = (new_email or "").strip().lower()
+        if not norm_email or len(norm_email) > 254 or not _EMAIL_RE.match(norm_email):
+            raise ValueError("Bitte eine gültige E-Mail-Adresse eingeben.")
+        if norm_email == user["email"].lower():
+            raise ValueError("Die neue E-Mail-Adresse entspricht der aktuellen.")
+
+        existing = self.db.get_user_by_email(norm_email)
+        if existing and existing["id"] != user_id:
+            raise ValueError("Diese E-Mail-Adresse wird bereits verwendet.")
+
+        self.db.update_user_email(user_id=user_id, email=norm_email, ts=now_iso())
+        updated = self.db.get_user_by_id(user_id)
+        assert updated is not None
+        return self._public_user(updated)
 
     def change_password(
         self,

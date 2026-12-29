@@ -119,6 +119,7 @@ All endpoints are served under relative `./api/...` paths so they work both stan
 | `POST` | `/api/auth/logout` | Sign out and delete current session |
 | `GET` | `/api/auth/sessions` | List active sessions for the signed-in user (IP, User-Agent, current flag) |
 | `DELETE` | `/api/auth/sessions/<id>` | Revoke a specific active session |
+| `POST` | `/api/auth/email` | Change email address (requires current password) |
 | `POST` | `/api/auth/password` | Change password and revoke all other sessions |
 | `GET` | `/api/state` | Current settings, UniFi status, enriched groups/devices, and event log |
 | `GET` | `/api/clients` | Online (`stat/sta` + v2 fingerprint names + AP names) and known offline (`rest/user`) UniFi clients |

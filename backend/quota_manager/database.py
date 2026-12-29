@@ -504,6 +504,18 @@ class Database:
                 (password_hash, 1 if must_change_password else 0, ts, int(user_id)),
             )
 
+    def update_user_email(self, user_id: int, email: str, ts: str) -> None:
+        norm_email = email.strip().lower()
+        with self.lock, self.conn:
+            self.conn.execute(
+                """
+                UPDATE users
+                SET email = ?, updated_at = ?
+                WHERE id = ?
+                """,
+                (norm_email, ts, int(user_id)),
+            )
+
     def create_session(
         self,
         token_hash: str,
