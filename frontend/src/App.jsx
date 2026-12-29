@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, setUnauthorizedHandler } from './api.js';
+import AccountMenu from './components/AccountMenu.jsx';
 import AccountModal from './components/AccountModal.jsx';
 import GatewaySettingsModal from './components/GatewaySettingsModal.jsx';
 import GroupCard from './components/GroupCard.jsx';
 import GroupModal from './components/GroupModal.jsx';
-import { UserIcon } from './components/Icons.jsx';
 import IntervalModal from './components/IntervalModal.jsx';
 import LoginScreen from './components/LoginScreen.jsx';
 import StatCards from './components/StatCards.jsx';
@@ -23,7 +23,7 @@ export default function App() {
 
   const [gatewayModalOpen, setGatewayModalOpen] = useState(false);
   const [intervalModalOpen, setIntervalModalOpen] = useState(false);
-  const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const [accountModal, setAccountModal] = useState({ open: false, mode: 'password' });
   const [groupModal, setGroupModal] = useState({ open: false, mode: 'create', ruleId: null });
 
   const autoRefreshKeyRef = useRef(null);
@@ -35,7 +35,7 @@ export default function App() {
     setError('');
     setGatewayModalOpen(false);
     setIntervalModalOpen(false);
-    setAccountModalOpen(false);
+    setAccountModal({ open: false, mode: 'password' });
     setGroupModal({ open: false, mode: 'create', ruleId: null });
     autoRefreshKeyRef.current = null;
   }, []);
@@ -149,6 +149,16 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [user, nextPollIso, nextPollMs, remainingMs, loadAll, handleManualPoll]);
 
+  const handleLogout = useCallback(async () => {
+    try {
+      await api('/auth/logout', { method: 'POST', body: '{}' });
+    } catch {
+      // Clear local session state even if the server session already expired.
+    } finally {
+      clearSession();
+    }
+  }, [clearSession]);
+
   const editingRule = useMemo(() => {
     if (!groupModal.open || groupModal.mode !== 'edit' || !state) return null;
     return state.rules.find((r) => r.id === groupModal.ruleId) || null;
@@ -183,25 +193,20 @@ export default function App() {
             <p className="subtitle">{error ? `Fehler: ${error}` : 'Lade Daten…'}</p>
           </div>
           <div className="header-actions">
-            <button
-              type="button"
-              className="account-btn"
-              onClick={() => setAccountModalOpen(true)}
-            >
-              <UserIcon />
-              <span>{user.email}</span>
-              {user.must_change_password && (
-                <span className="account-dot" title="Standard-Passwort ändern" />
-              )}
-            </button>
+            <AccountMenu
+              user={user}
+              onOpenEmail={() => setAccountModal({ open: true, mode: 'email' })}
+              onOpenPassword={() => setAccountModal({ open: true, mode: 'password' })}
+              onLogout={handleLogout}
+            />
           </div>
         </header>
         <AccountModal
-          open={accountModalOpen}
+          open={accountModal.open}
+          mode={accountModal.mode}
           user={user}
-          onClose={() => setAccountModalOpen(false)}
+          onClose={() => setAccountModal((prev) => ({ ...prev, open: false }))}
           onUserUpdated={setUser}
-          onLogout={clearSession}
         />
       </div>
     );
@@ -220,18 +225,12 @@ export default function App() {
           </p>
         </div>
         <div className="header-actions">
-          <button
-            type="button"
-            className="account-btn"
-            onClick={() => setAccountModalOpen(true)}
-            title="Konto, Passwort & Abmelden"
-          >
-            <UserIcon />
-            <span>{user.email}</span>
-            {user.must_change_password && (
-              <span className="account-dot" title="Standard-Passwort ändern" />
-            )}
-          </button>
+          <AccountMenu
+            user={user}
+            onOpenEmail={() => setAccountModal({ open: true, mode: 'email' })}
+            onOpenPassword={() => setAccountModal({ open: true, mode: 'password' })}
+            onLogout={handleLogout}
+          />
         </div>
       </header>
 
@@ -355,11 +354,11 @@ export default function App() {
       />
 
       <AccountModal
-        open={accountModalOpen}
+        open={accountModal.open}
+        mode={accountModal.mode}
         user={user}
-        onClose={() => setAccountModalOpen(false)}
+        onClose={() => setAccountModal((prev) => ({ ...prev, open: false }))}
         onUserUpdated={setUser}
-        onLogout={clearSession}
       />
     </div>
   );

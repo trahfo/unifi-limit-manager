@@ -1212,7 +1212,11 @@ input:focus, select:focus {
   pointer-events: none;
 }
 
-/* Account button & modal footer */
+/* Account button, dropdown menu & password rules */
+.account-menu {
+  position: relative;
+}
+
 .account-btn {
   display: inline-flex;
   align-items: center;
@@ -1229,7 +1233,8 @@ input:focus, select:focus {
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 
-.account-btn:hover {
+.account-btn:hover,
+.account-btn.open {
   background: var(--surface-2);
   border-color: var(--primary);
 }
@@ -1241,6 +1246,93 @@ input:focus, select:focus {
   flex-shrink: 0;
 }
 
+.account-chevron {
+  display: inline-flex;
+  align-items: center;
+  transition: transform 0.15s ease;
+}
+
+.account-chevron svg {
+  width: 14px;
+  height: 14px;
+}
+
+.account-chevron.rotated {
+  transform: rotate(180deg);
+}
+
+.account-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 210px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 6px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+  z-index: 500;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.account-dropdown-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.account-dropdown-item:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.account-dropdown-item:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.account-dropdown-item svg {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.account-dropdown-item .account-dot {
+  margin-left: auto;
+}
+
+.account-dropdown-item.danger {
+  color: #fca5a5;
+}
+
+.account-dropdown-item.danger svg {
+  color: #f87171;
+}
+
+.account-dropdown-item.danger:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.14);
+}
+
+.account-dropdown-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 4px 6px;
+}
+
 .account-dot {
   width: 8px;
   height: 8px;
@@ -1249,27 +1341,61 @@ input:focus, select:focus {
   flex-shrink: 0;
 }
 
-.account-section {
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-}
-
-.account-footer {
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
+.pw-rules {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
   display: flex;
-  justify-content: flex-end;
+  flex-direction: column;
+  gap: 5px;
 }
 
-.account-logout-btn {
+.pw-rule {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  transition: color 0.15s ease;
+}
+
+.pw-rule.met {
+  color: #86efac;
+}
+
+.pw-rule-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  justify-content: center;
 }
 
-.account-logout-btn svg {
-  width: 16px;
-  height: 16px;
+.pw-rule-icon svg {
+  width: 14px;
+  height: 14px;
+  color: var(--ok);
+}
+
+.pw-rule-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.pw-match-hint {
+  font-size: 0.78rem;
+  margin-top: 2px;
+}
+
+.pw-match-hint.met {
+  color: #86efac;
+}
+
+.pw-match-hint.mismatch {
+  color: #fca5a5;
 }
 
 /* Gateway Test-Modus box */

@@ -1,24 +1,31 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { api } from '../api.js';
-import { EyeIcon, EyeOffIcon, LogOutIcon } from './Icons.jsx';
+import { CheckIcon, EyeIcon, EyeOffIcon } from './Icons.jsx';
 import Modal from './Modal.jsx';
 
+function getPasswordChecks(pw) {
+  return [
+    { key: 'length', label: 'Mindestens 8 Zeichen', met: pw.length >= 8 },
+    { key: 'digit', label: 'Mindestens eine Zahl (0–9)', met: /\d/.test(pw) },
+    { key: 'special', label: 'Mindestens ein Sonderzeichen (z. B. !@#$%)', met: /[^A-Za-z0-9\s]/.test(pw) },
+  ];
+}
+
 /**
- * Account modal showing the signed-in user, email/password update forms, and logout button.
+ * Modal for changing the signed-in user's email address or password.
+ * mode: 'email' | 'password'
  */
-export default function AccountModal({ open, user, onClose, onUserUpdated, onLogout }) {
+export default function AccountModal({ open, mode = 'password', user, onClose, onUserUpdated }) {
   const [newEmail, setNewEmail] = useState('');
   const [emailPassword, setEmailPassword] = useState('');
   const [showEmailPw, setShowEmailPw] = useState(false);
-  const [emailBusy, setEmailBusy] = useState(false);
-  const [emailError, setEmailError] = useState('');
-  const [emailSuccess, setEmailSuccess] = useState('');
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showCurrent, setShowCurrent] = useState(false);
   const [showNew, setShowNew] = useState(false);
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -28,39 +35,43 @@ export default function AccountModal({ open, user, onClose, onUserUpdated, onLog
       setNewEmail('');
       setEmailPassword('');
       setShowEmailPw(false);
-      setEmailError('');
-      setEmailSuccess('');
 
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
       setShowCurrent(false);
       setShowNew(false);
+
+      setBusy(false);
       setError('');
       setSuccess('');
     }
-  }, [open]);
+  }, [open, mode]);
+
+  const passwordChecks = useMemo(() => getPasswordChecks(newPassword), [newPassword]);
+  const allPasswordRulesMet = passwordChecks.every((c) => c.met);
+  const passwordsMatch = newPassword.length > 0 && confirmPassword === newPassword;
 
   const handleEmailSubmit = async (e) => {
     e.preventDefault();
-    setEmailError('');
-    setEmailSuccess('');
+    setError('');
+    setSuccess('');
 
     const trimmedEmail = newEmail.trim().toLowerCase();
     if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      setEmailError('Bitte eine gültige E-Mail-Adresse eingeben.');
+      setError('Bitte eine gültige E-Mail-Adresse eingeben.');
       return;
     }
     if (trimmedEmail === (user?.email || '').toLowerCase()) {
-      setEmailError('Die neue E-Mail-Adresse entspricht der aktuellen.');
+      setError('Die neue E-Mail-Adresse entspricht der aktuellen.');
       return;
     }
     if (!emailPassword) {
-      setEmailError('Bitte das aktuelle Passwort zur Bestätigung eingeben.');
+      setError('Bitte das aktuelle Passwort zur Bestätigung eingeben.');
       return;
     }
 
-    setEmailBusy(true);
+    setBusy(true);
     try {
       const data = await api('/auth/email', {
         method: 'POST',
@@ -71,14 +82,14 @@ export default function AccountModal({ open, user, onClose, onUserUpdated, onLog
       });
       setNewEmail('');
       setEmailPassword('');
-      setEmailSuccess('E-Mail-Adresse wurde erfolgreich geändert.');
+      setSuccess('E-Mail-Adresse wurde erfolgreich geändert.');
       if (data?.user && onUserUpdated) {
         onUserUpdated(data.user);
       }
     } catch (err) {
-      setEmailError(err.message || 'E-Mail-Adresse konnte nicht geändert werden.');
+      setError(err.message || 'E-Mail-Adresse konnte nicht geändert werden.');
     } finally {
-      setEmailBusy(false);
+      setBusy(false);
     }
   };
 
@@ -91,8 +102,8 @@ export default function AccountModal({ open, user, onClose, onUserUpdated, onLog
       setError('Bitte das aktuelle Passwort eingeben.');
       return;
     }
-    if (newPassword.length < 8) {
-      setError('Das neue Passwort muss mindestens 8 Zeichen lang sein.');
+    if (!allPasswordRulesMet) {
+      setError('Das neue Passwort erfüllt noch nicht alle Anforderungen.');
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -123,47 +134,25 @@ export default function AccountModal({ open, user, onClose, onUserUpdated, onLog
     }
   };
 
-  const handleLogout = async () => {
-    setBusy(true);
-    setError('');
-    try {
-      await api('/auth/logout', { method: 'POST', body: '{}' });
-    } catch {
-      // Clear local session state even if the server session already expired.
-    } finally {
-      setBusy(false);
-      onClose();
-      onLogout();
-    }
-  };
+  const title = mode === 'email' ? 'E-Mail-Adresse ändern' : 'Passwort ändern';
 
   return (
-    <Modal open={open} title="Konto & Sicherheit" accent="#3b82f6" onClose={onClose}>
-      <div className="modal-form">
-        <div className="info-row">
-          <span className="meta">Angemeldet als</span>
-          <strong>{user?.email || '—'}</strong>
-        </div>
-
-        {user?.must_change_password && (
-          <div className="banner" style={{ marginBottom: 0 }}>
-            <strong>Standard-Passwort aktiv:</strong> Bitte ändere jetzt dein Passwort, um den Zugang abzusichern.
-          </div>
-        )}
-
-        <form className="modal-form account-section" onSubmit={handleEmailSubmit}>
-          <div className="devices-header" style={{ marginBottom: 0 }}>
-            E-Mail-Adresse ändern
+    <Modal open={open} title={title} accent="#3b82f6" onClose={onClose}>
+      {mode === 'email' ? (
+        <form className="modal-form" onSubmit={handleEmailSubmit}>
+          <div className="info-row">
+            <span className="meta">Aktuelle E-Mail</span>
+            <strong>{user?.email || '—'}</strong>
           </div>
 
-          {emailError && (
+          {error && (
             <div className="banner error" style={{ marginBottom: 0 }}>
-              {emailError}
+              {error}
             </div>
           )}
-          {emailSuccess && (
+          {success && (
             <div className="banner ok" style={{ marginBottom: 0 }}>
-              {emailSuccess}
+              {success}
             </div>
           )}
 
@@ -176,8 +165,9 @@ export default function AccountModal({ open, user, onClose, onUserUpdated, onLog
               placeholder={user?.email || 'name@example.com'}
               value={newEmail}
               onChange={(e) => setNewEmail(e.target.value)}
-              disabled={emailBusy || busy}
+              disabled={busy}
               required
+              autoFocus
             />
           </div>
 
@@ -190,7 +180,7 @@ export default function AccountModal({ open, user, onClose, onUserUpdated, onLog
                 autoComplete="current-password"
                 value={emailPassword}
                 onChange={(e) => setEmailPassword(e.target.value)}
-                disabled={emailBusy || busy}
+                disabled={busy}
                 required
               />
               <button
@@ -205,16 +195,21 @@ export default function AccountModal({ open, user, onClose, onUserUpdated, onLog
           </div>
 
           <div className="modal-actions">
-            <button type="submit" className="btn primary" disabled={emailBusy || busy}>
-              {emailBusy ? 'Speichere…' : 'E-Mail ändern'}
+            <button type="button" className="btn" onClick={onClose} disabled={busy}>
+              Abbrechen
+            </button>
+            <button type="submit" className="btn primary" disabled={busy}>
+              {busy ? 'Speichere…' : 'E-Mail ändern'}
             </button>
           </div>
         </form>
-
-        <form className="modal-form account-section" onSubmit={handlePasswordSubmit}>
-          <div className="devices-header" style={{ marginBottom: 0 }}>
-            Passwort ändern
-          </div>
+      ) : (
+        <form className="modal-form" onSubmit={handlePasswordSubmit}>
+          {user?.must_change_password && (
+            <div className="banner" style={{ marginBottom: 0 }}>
+              <strong>Standard-Passwort aktiv:</strong> Bitte ändere jetzt dein Passwort, um den Zugang abzusichern.
+            </div>
+          )}
 
           {error && (
             <div className="banner error" style={{ marginBottom: 0 }}>
@@ -238,6 +233,7 @@ export default function AccountModal({ open, user, onClose, onUserUpdated, onLog
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 disabled={busy}
                 required
+                autoFocus
               />
               <button
                 type="button"
@@ -251,13 +247,12 @@ export default function AccountModal({ open, user, onClose, onUserUpdated, onLog
           </div>
 
           <div className="field">
-            <label htmlFor="acc-new-pw">Neues Passwort (mind. 8 Zeichen)</label>
+            <label htmlFor="acc-new-pw">Neues Passwort</label>
             <div className="input-with-btn">
               <input
                 id="acc-new-pw"
                 type={showNew ? 'text' : 'password'}
                 autoComplete="new-password"
-                minLength={8}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 disabled={busy}
@@ -272,6 +267,17 @@ export default function AccountModal({ open, user, onClose, onUserUpdated, onLog
                 {showNew ? <EyeOffIcon /> : <EyeIcon />}
               </button>
             </div>
+
+            <ul className="pw-rules" aria-live="polite">
+              {passwordChecks.map((rule) => (
+                <li key={rule.key} className={`pw-rule${rule.met ? ' met' : ''}`}>
+                  <span className="pw-rule-icon">
+                    {rule.met ? <CheckIcon /> : <span className="pw-rule-dot" />}
+                  </span>
+                  <span>{rule.label}</span>
+                </li>
+              ))}
+            </ul>
           </div>
 
           <div className="field">
@@ -280,33 +286,32 @@ export default function AccountModal({ open, user, onClose, onUserUpdated, onLog
               id="acc-confirm-pw"
               type={showNew ? 'text' : 'password'}
               autoComplete="new-password"
-              minLength={8}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               disabled={busy}
               required
             />
+            {confirmPassword.length > 0 && (
+              <span className={`pw-match-hint${passwordsMatch ? ' met' : ' mismatch'}`}>
+                {passwordsMatch ? 'Passwörter stimmen überein.' : 'Passwörter stimmen nicht überein.'}
+              </span>
+            )}
           </div>
 
           <div className="modal-actions">
-            <button type="submit" className="btn primary" disabled={busy}>
+            <button type="button" className="btn" onClick={onClose} disabled={busy}>
+              Abbrechen
+            </button>
+            <button
+              type="submit"
+              className="btn primary"
+              disabled={busy || !currentPassword || !allPasswordRulesMet || !passwordsMatch}
+            >
               {busy ? 'Speichere…' : 'Passwort ändern'}
             </button>
           </div>
         </form>
-
-        <div className="account-footer">
-          <button
-            type="button"
-            className="btn danger account-logout-btn"
-            onClick={handleLogout}
-            disabled={busy}
-          >
-            <LogOutIcon />
-            <span>Abmelden</span>
-          </button>
-        </div>
-      </div>
+      )}
     </Modal>
   );
 }

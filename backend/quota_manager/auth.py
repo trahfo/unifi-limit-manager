@@ -323,6 +323,10 @@ class AuthService:
             raise ValueError("Aktuelles Passwort ist falsch.")
         if not raw_new or len(raw_new) < MIN_PASSWORD_LENGTH:
             raise ValueError(f"Neues Passwort muss mindestens {MIN_PASSWORD_LENGTH} Zeichen lang sein.")
+        if not re.search(r"\d", raw_new):
+            raise ValueError("Neues Passwort muss mindestens eine Zahl enthalten.")
+        if not re.search(r"[^A-Za-z0-9\s]", raw_new):
+            raise ValueError("Neues Passwort muss mindestens ein Sonderzeichen enthalten.")
 
         ts = now_iso()
         self.db.update_user_password(

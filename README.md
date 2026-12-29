@@ -199,6 +199,12 @@ Danach im Add-on auf **Neu erstellen (Rebuild)** klicken.
 
 ---
 
+## Changelog
+
+- **v1.1.1:** Konto-Dropdown mit separaten Modals für E-Mail- und Passwortänderung sowie Live-Validierung (mind. 8 Zeichen, Zahl, Sonderzeichen).
+
+---
+
 ## Contributing & License
 
 - Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).

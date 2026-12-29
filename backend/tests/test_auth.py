@@ -84,18 +84,22 @@ class AuthTests(unittest.TestCase):
         tok2, _ = self.auth.login("admin@example.com", generated, client_ip="2.2.2.2")
 
         with self.assertRaises(ValueError):
-            self.auth.change_password(user["id"], "wrong", "NewStrongPass!", current_token=tok1)
+            self.auth.change_password(user["id"], "wrong", "NewStrongPass1!", current_token=tok1)
         with self.assertRaises(ValueError):
             self.auth.change_password(user["id"], generated, "short", current_token=tok1)
+        with self.assertRaises(ValueError):
+            self.auth.change_password(user["id"], generated, "NoDigitsHere!", current_token=tok1)
+        with self.assertRaises(ValueError):
+            self.auth.change_password(user["id"], generated, "NoSpecial123", current_token=tok1)
 
-        updated = self.auth.change_password(user["id"], generated, "NewStrongPass!", current_token=tok1)
+        updated = self.auth.change_password(user["id"], generated, "NewStrongPass1!", current_token=tok1)
         self.assertFalse(updated["must_change_password"])
         self.assertIsNotNone(self.auth.authenticate(tok1))
         self.assertIsNone(self.auth.authenticate(tok2))
 
         with self.assertRaises(ValueError):
             self.auth.login("admin@example.com", generated, client_ip="1.1.1.1")
-        tok3, _ = self.auth.login("admin@example.com", "NewStrongPass!", client_ip="1.1.1.1")
+        tok3, _ = self.auth.login("admin@example.com", "NewStrongPass1!", client_ip="1.1.1.1")
         self.assertIsNotNone(self.auth.authenticate(tok3))
 
     def test_rate_limiting_after_repeated_failures(self) -> None:
