@@ -132,11 +132,11 @@ class DatabaseTests(unittest.TestCase):
 
     def test_user_and_session_crud(self) -> None:
         self.assertEqual(self.db.count_users(), 0)
-        u = self.db.create_user("Fam@Sommerhuber.name", "hash1", True, "2026-12-26T10:00:00+01:00")
-        self.assertEqual(u["email"], "fam@sommerhuber.name")
+        u = self.db.create_user("Admin@Example.com", "hash1", True, "2026-12-26T10:00:00+01:00")
+        self.assertEqual(u["email"], "admin@example.com")
         self.assertEqual(self.db.count_users(), 1)
 
-        fetched = self.db.get_user_by_email("fam@sommerhuber.name")
+        fetched = self.db.get_user_by_email("admin@example.com")
         self.assertIsNotNone(fetched)
         assert fetched is not None
         self.assertTrue(fetched["must_change_password"])
@@ -213,8 +213,8 @@ class DatabaseTests(unittest.TestCase):
             loaded = upgraded_db.load_or_initialize_state(None, lambda: {}, True, 300)
             self.assertEqual(len(loaded["rules"]), 1)
             self.assertEqual(loaded["rules"][0]["id"], "existing-g")
-            u = upgraded_db.create_user("fam@sommerhuber.name", "scrypt$1024$8$1$00$00", True, "2026-12-26T12:00:00+01:00")
-            self.assertEqual(u["email"], "fam@sommerhuber.name")
+            u = upgraded_db.create_user("admin@example.com", "scrypt$1024$8$1$00$00", True, "2026-12-26T12:00:00+01:00")
+            self.assertEqual(u["email"], "admin@example.com")
             self.assertEqual(upgraded_db.count_users(), 1)
         finally:
             upgraded_db.close()

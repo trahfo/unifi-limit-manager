@@ -39,32 +39,32 @@ class AuthTests(unittest.TestCase):
         self.assertFalse(self.hasher.verify("Geheim123!", "invalid-format"))
 
     def test_ensure_default_user_generated_and_idempotent(self) -> None:
-        user, generated = self.auth.ensure_default_user("fam@sommerhuber.name")
+        user, generated = self.auth.ensure_default_user("admin@example.com")
         self.assertIsNotNone(user)
         self.assertIsNotNone(generated)
         assert user is not None and generated is not None
-        self.assertEqual(user["email"], "fam@sommerhuber.name")
+        self.assertEqual(user["email"], "admin@example.com")
         self.assertTrue(user["must_change_password"])
 
         # Second call does not overwrite or generate another password
-        user2, generated2 = self.auth.ensure_default_user("fam@sommerhuber.name", "OtherPass123!")
+        user2, generated2 = self.auth.ensure_default_user("admin@example.com", "OtherPass123!")
         self.assertIsNone(generated2)
-        self.assertEqual(user2["email"], "fam@sommerhuber.name")
+        self.assertEqual(user2["email"], "admin@example.com")
 
         # Original generated password still logs in
-        token, logged_in = self.auth.login("fam@sommerhuber.name", generated, client_ip="127.0.0.1")
+        token, logged_in = self.auth.login("admin@example.com", generated, client_ip="127.0.0.1")
         self.assertTrue(token)
-        self.assertEqual(logged_in["email"], "fam@sommerhuber.name")
+        self.assertEqual(logged_in["email"], "admin@example.com")
 
     def test_ensure_default_user_with_explicit_password(self) -> None:
-        user, generated = self.auth.ensure_default_user("fam@sommerhuber.name", "StartPass123!")
+        user, generated = self.auth.ensure_default_user("admin@example.com", "StartPass123!")
         self.assertIsNone(generated)
         assert user is not None
         self.assertFalse(user["must_change_password"])
 
     def test_login_logout_and_expired_session(self) -> None:
-        self.auth.ensure_default_user("fam@sommerhuber.name", "StartPass123!")
-        token, user = self.auth.login("FAM@sommerhuber.name", "StartPass123!", client_ip="10.0.0.1")
+        self.auth.ensure_default_user("admin@example.com", "StartPass123!")
+        token, user = self.auth.login("ADMIN@example.com", "StartPass123!", client_ip="10.0.0.1")
         self.assertEqual(self.auth.authenticate(token)["email"], user["email"])
 
         self.auth.logout(token)
@@ -78,10 +78,10 @@ class AuthTests(unittest.TestCase):
         self.assertIsNone(self.auth.authenticate("expired-tok"))
 
     def test_change_password_clears_flag_and_revokes_other_sessions(self) -> None:
-        user, generated = self.auth.ensure_default_user("fam@sommerhuber.name")
+        user, generated = self.auth.ensure_default_user("admin@example.com")
         assert user is not None and generated is not None
-        tok1, _ = self.auth.login("fam@sommerhuber.name", generated, client_ip="1.1.1.1")
-        tok2, _ = self.auth.login("fam@sommerhuber.name", generated, client_ip="2.2.2.2")
+        tok1, _ = self.auth.login("admin@example.com", generated, client_ip="1.1.1.1")
+        tok2, _ = self.auth.login("admin@example.com", generated, client_ip="2.2.2.2")
 
         with self.assertRaises(ValueError):
             self.auth.change_password(user["id"], "wrong", "NewStrongPass!", current_token=tok1)
@@ -94,19 +94,19 @@ class AuthTests(unittest.TestCase):
         self.assertIsNone(self.auth.authenticate(tok2))
 
         with self.assertRaises(ValueError):
-            self.auth.login("fam@sommerhuber.name", generated, client_ip="1.1.1.1")
-        tok3, _ = self.auth.login("fam@sommerhuber.name", "NewStrongPass!", client_ip="1.1.1.1")
+            self.auth.login("admin@example.com", generated, client_ip="1.1.1.1")
+        tok3, _ = self.auth.login("admin@example.com", "NewStrongPass!", client_ip="1.1.1.1")
         self.assertIsNotNone(self.auth.authenticate(tok3))
 
     def test_rate_limiting_after_repeated_failures(self) -> None:
-        self.auth.ensure_default_user("fam@sommerhuber.name", "StartPass123!")
+        self.auth.ensure_default_user("admin@example.com", "StartPass123!")
         for _ in range(3):
             with self.assertRaises(ValueError):
-                self.auth.login("fam@sommerhuber.name", "wrong", client_ip="9.9.9.9")
+                self.auth.login("admin@example.com", "wrong", client_ip="9.9.9.9")
         with self.assertRaises(PermissionError):
-            self.auth.login("fam@sommerhuber.name", "StartPass123!", client_ip="9.9.9.9")
+            self.auth.login("admin@example.com", "StartPass123!", client_ip="9.9.9.9")
         # Different client IP is unaffected
-        tok, _ = self.auth.login("fam@sommerhuber.name", "StartPass123!", client_ip="8.8.8.8")
+        tok, _ = self.auth.login("admin@example.com", "StartPass123!", client_ip="8.8.8.8")
         self.assertTrue(tok)
 
 

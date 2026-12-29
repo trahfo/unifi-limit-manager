@@ -1,5 +1,8 @@
 frontend/node_modules/
 data/
+local-backup/
+*.backup.json
+*.local.*
 __pycache__/
 *.py[cod]
 *.tar.gz

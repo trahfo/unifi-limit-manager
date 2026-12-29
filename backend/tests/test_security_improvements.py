@@ -70,7 +70,7 @@ class SecurityAndMigrationsTests(unittest.TestCase):
         self.assertEqual(validate_port(0), 1)
         self.assertEqual(validate_poll_interval(5), 30)
         self.assertEqual(validate_poll_interval(9999), 3600)
-        self.assertEqual(validate_email("  Fam@Sommerhuber.Name "), "fam@sommerhuber.name")
+        self.assertEqual(validate_email("  Fam@Sommerhuber.Name "), "admin@example.com")
         with self.assertRaises(ValueError):
             validate_email("not-an-email")
         self.assertEqual(validate_reset_time("07:30"), "07:30")
@@ -109,7 +109,7 @@ class SecurityAndMigrationsTests(unittest.TestCase):
             try:
                 self.assertEqual(db.get_schema_version(), 2)
                 auth = AuthService(db, hasher=PasswordHasher(iterations=1_000))
-                user, _ = auth.ensure_default_user("fam@sommerhuber.name", "StartPass123!")
+                user, _ = auth.ensure_default_user("admin@example.com", "StartPass123!")
                 assert user is not None
 
                 past = (now_local() - timedelta(minutes=10)).isoformat(timespec="seconds")
@@ -135,7 +135,7 @@ class SecurityAndMigrationsTests(unittest.TestCase):
             cfg = AppConfig(data_dir=Path(tmp), static_dir=static_dir)
             db = Database(cfg.db_file)
             auth = AuthService(db, hasher=PasswordHasher(iterations=1_000))
-            auth.ensure_default_user("fam@sommerhuber.name", "StartPass123!")
+            auth.ensure_default_user("admin@example.com", "StartPass123!")
             mgr = QuotaManager(db, DummyUniFi(), cfg)
             # Configure trusted_proxies excluding 127.0.0.1 to simulate untrusted LAN client
             server = create_server("127.0.0.1", 0, mgr, auth, static_dir, trusted_proxies=("172.30.32.2",))
@@ -180,7 +180,7 @@ class SecurityAndMigrationsTests(unittest.TestCase):
                 code, _, hdrs = req(
                     "POST",
                     "/api/auth/login",
-                    {"email": "fam@sommerhuber.name", "password": "StartPass123!"},
+                    {"email": "admin@example.com", "password": "StartPass123!"},
                     headers={
                         "X-Forwarded-Proto": "https",
                         "X-Forwarded-For": "203.0.113.99",

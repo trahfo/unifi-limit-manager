@@ -157,7 +157,7 @@ export default function App() {
   if (!authChecked) {
     return (
       <div className="app">
-        <h1>UniFi Tageslimit Manager</h1>
+        <h1>UniFi Limit Manager</h1>
         <p className="subtitle">Prüfe Sitzung…</p>
       </div>
     );
@@ -179,7 +179,7 @@ export default function App() {
       <div className="app">
         <header className="header">
           <div>
-            <h1>UniFi Tageslimit Manager</h1>
+            <h1>UniFi Limit Manager</h1>
             <p className="subtitle">{error ? `Fehler: ${error}` : 'Lade Daten…'}</p>
           </div>
           <div className="header-actions">
@@ -214,7 +214,7 @@ export default function App() {
     <div className="app">
       <header className="header">
         <div>
-          <h1>UniFi Tageslimit Manager</h1>
+          <h1>UniFi Limit Manager</h1>
           <p className="subtitle">
             Lokal gehostet · Prüft alle {fmtInterval(settings.poll_interval_seconds)} · Upload + Download kombiniert
           </p>

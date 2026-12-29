@@ -73,24 +73,12 @@ class QuotaManager:
                 self.unifi.site = saved_site
 
     def _default_state(self) -> dict[str, Any]:
-        boundary = compute_last_reset_boundary("05:00", now_local()).isoformat(timespec="seconds")
         return {
             "settings": {
                 "dry_run": self.config.dry_run,
                 "poll_interval_seconds": self.config.poll_interval_seconds,
             },
-            "rules": [
-                {
-                    "id": str(uuid.uuid4()),
-                    "name": "Rosis-MBP",
-                    "daily_limit_mb": 500,
-                    "bonus_mb": 0,
-                    "reset_time": "05:00",
-                    "enabled": True,
-                    "last_reset_boundary": boundary,
-                    "devices": [make_device("Rosis-MBP", "a4:5e:60:e8:ab:9b")],
-                }
-            ],
+            "rules": [],
             "status": {
                 "last_poll_at": None,
                 "unifi_connected": False,
@@ -101,7 +89,7 @@ class QuotaManager:
                 {
                     "ts": now_iso(),
                     "level": "info",
-                    "message": "UniFi Datenlimit Manager gestartet (Standardregel: Rosis-MBP, 500 MB/Tag, Reset 05:00).",
+                    "message": "UniFi Limit Manager gestartet. Bitte erste Gruppe anlegen.",
                 }
             ],
         }

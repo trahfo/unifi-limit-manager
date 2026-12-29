@@ -49,7 +49,7 @@ class ConfigTests(unittest.TestCase):
             "PORT": "9090",
             "DATA_DIR": "/tmp/qm-data",
             "STATIC_DIR": "/tmp/qm-static",
-            "ADMIN_EMAIL": " Fam@Sommerhuber.Name ",
+            "ADMIN_EMAIL": " Admin@Example.com ",
             "ADMIN_PASSWORD": " MyInitialPass! ",
         }
         with mock.patch.dict(os.environ, env, clear=True):
@@ -67,7 +67,7 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(cfg.static_dir, Path("/tmp/qm-static"))
         self.assertEqual(cfg.db_file, Path("/tmp/qm-data/quota.db"))
         self.assertEqual(cfg.state_file, Path("/tmp/qm-data/state.json"))
-        self.assertEqual(cfg.default_admin_email, "fam@sommerhuber.name")
+        self.assertEqual(cfg.default_admin_email, "admin@example.com")
         self.assertEqual(cfg.default_admin_password, "MyInitialPass!")
 
     def test_from_env_empty_strings_fallback_to_defaults(self) -> None:

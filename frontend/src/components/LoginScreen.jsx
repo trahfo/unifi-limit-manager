@@ -6,7 +6,7 @@ import { EyeIcon, EyeOffIcon, LockIcon } from './Icons.jsx';
  * Centered dark-mode login screen authenticating against `/api/auth/login`.
  */
 export default function LoginScreen({ onLogin }) {
-  const [email, setEmail] = useState('fam@sommerhuber.name');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -48,7 +48,7 @@ export default function LoginScreen({ onLogin }) {
             <LockIcon />
           </div>
           <div>
-            <h1>UniFi Tageslimit Manager</h1>
+            <h1>UniFi Limit Manager</h1>
             <p className="subtitle">Bitte anmelden, um Kontingente und Geräte zu verwalten.</p>
           </div>
         </div>
@@ -66,6 +66,7 @@ export default function LoginScreen({ onLogin }) {
               id="login-email"
               type="email"
               autoComplete="username"
+              placeholder="admin@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               disabled={busy}

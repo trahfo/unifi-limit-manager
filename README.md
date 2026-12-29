@@ -1,4 +1,8 @@
-# UniFi Tageslimit Manager (`limit-manager`)
+# UniFi Limit Manager (`unifi-limit-manager`)
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python: 3.12+ stdlib](https://img.shields.io/badge/Python-3.12%2B%20stdlib-informational.svg)](backend/)
+[![Home Assistant Add-on](https://img.shields.io/badge/Home%20Assistant-Add--on%20Repository-41BDF5.svg)](repository.yaml)
 
 A lightweight, **100% self-hosted** daily data-quota manager for UniFi Network, built to run as a **Home Assistant Local Add-on** (or standalone on any machine with Python 3).
 
@@ -13,9 +17,9 @@ It enforces combined **Upload + Download** daily limits across **groups of devic
 - **Reconnect-safe delta tracking:** Accumulates deltas from UniFi's `rx_bytes` and `tx_bytes` counters every 5 minutes (configurable). If a device reconnects and UniFi resets its session counter to `0`, the new session is added cleanly without losing earlier usage.
 - **Daily reset & Bonus MB:** Automatically resets usage and bonus MB at each group's configured `reset_time` (`HH:MM`, local time). Add `+100`, `+250`, `+500` MB or any custom Bonus MB value at any time — if a group was blocked, it unblocks immediately.
 - **Mobile-friendly full-screen device picker:** Tap to open a full-screen search modal covering **all online & known offline UniFi clients**. Searches by:
-  - UniFi v2 fingerprint display/model name (e.g. `Apple iPhone 11 fd:31`)
+  - UniFi v2 fingerprint display/model name (e.g. `Apple iPhone`)
   - Custom name & hostname
-  - Wi-Fi SSID & Access Point name (e.g. `U6+ KG`, `U6 Pro EG`, `U6 Pro OG`)
+  - Wi-Fi SSID & Access Point name (e.g. `AP Living Room`, `AP Office`)
   - IP address
   - MAC address (with or without colons/dashes)
   - Connected (online) devices always appear first.
@@ -23,14 +27,14 @@ It enforces combined **Upload + Download** daily limits across **groups of devic
 - **Zero external runtime dependencies:**
   - Backend: pure Python 3 standard library (`http.server`, `urllib.request`, `ssl`, `threading`, `json`).
   - Frontend: React + Vite, bundled locally into `frontend/dist` with relative paths (`base: './'`) for **Home Assistant Ingress**.
-- **Event log:** Recent polls, reconnect detections, resets, bonus additions, and block/unblock actions persisted in `data/state.json`.
+- **Event log:** Recent polls, reconnect detections, resets, bonus additions, and block/unblock actions persisted in `data/quota.db`.
 
 ---
 
 ## Project Structure
 
 ```text
-limit-manager/
+unifi-limit-manager/
 ├── backend/
 │   ├── app.py              # Entrypoint with SIGTERM/SIGINT graceful shutdown
 │   └── quota_manager/      # Zero-dependency Python HTTP server, UniFi poller, auth & SQLite migrations
@@ -42,6 +46,9 @@ limit-manager/
 │   └── dist/               # Pre-built static bundle served by backend/app.py
 ├── repository.yaml         # Home Assistant Add-on repository manifest
 ├── config.yaml             # Home Assistant Add-on manifest (Ingress enabled)
+├── DOCS.md                 # Home Assistant Add-on Store documentation tab
+├── CONTRIBUTING.md         # Contributor guide
+├── LICENSE                 # MIT License
 ├── Dockerfile              # python:3.12-alpine container image
 ├── run.sh                  # Reads /data/options.json inside Home Assistant
 └── data/                   # Runtime data (quota.db, gitignored)
@@ -137,13 +144,13 @@ Dieses Repo ist als **Home Assistant Add-on Repository** vorbereitet (`repositor
 2. Oben rechts auf **`⋮` → Repositories** klicken.
 3. URL hinzufügen:
    ```text
-   https://github.com/trahfo/limit-manager.git
+   https://github.com/trahfo/unifi-limit-manager.git
    ```
    und **Hinzufügen** klicken.
 4. Store neu laden (**`⋮` → Auf Updates prüfen**), falls das Add-on nicht sofort erscheint.
-5. **UniFi Tageslimit Manager** auswählen und **Installieren** klicken (baut das `python:3.12-alpine`-Image lokal auf dem Pi).
+5. **UniFi Limit Manager** auswählen und **Installieren** klicken (baut das `python:3.12-alpine`-Image lokal auf dem Pi).
 6. Im Tab **Konfiguration** mindestens `unifi_api_key` eintragen (und `unifi_host`, falls nicht `192.168.1.1`). `dry_run` zunächst auf `true` lassen.
-7. **Starten** klicken und im **Protokoll** das automatisch generierte Initial-Passwort für `fam@sommerhuber.name` ablesen.
+7. **Starten** klicken und im **Protokoll** das automatisch generierte Initial-Passwort für `admin@example.com` ablesen.
 8. In der Seitenleiste **Datenlimit** (Ingress) öffnen, anmelden und unter **Konto & Sicherheit** ein eigenes Passwort setzen.
 9. Nach erfolgreicher Prüfung `dry_run` auf `false` stellen, um Live-Sperrungen zu aktivieren.
 
@@ -157,18 +164,18 @@ Dieses Repo ist als **Home Assistant Add-on Repository** vorbereitet (`repositor
    git push origin main
    ```
 3. In Home Assistant: **Einstellungen → Add-ons → Add-on Store → `⋮` → Auf Updates prüfen**.
-4. Im Add-on **UniFi Tageslimit Manager** auf **Aktualisieren** (bzw. **Neu erstellen / Rebuild**) klicken. Die SQLite-Datenbank `/data/quota.db` bleibt erhalten und wird über `schema_migrations` automatisch migriert.
+4. Im Add-on **UniFi Limit Manager** auf **Aktualisieren** (bzw. **Neu erstellen / Rebuild**) klicken. Die SQLite-Datenbank `/data/quota.db` bleibt erhalten und wird über `schema_migrations` automatisch migriert.
 
 ### Alternative: Manuelles Git-Clone auf dem Pi (SSH Add-on)
 
 ```bash
 cd /addons
-git clone https://github.com/trahfo/limit-manager.git limit_manager
+git clone https://github.com/trahfo/unifi-limit-manager.git unifi_limit_manager
 ha store reload
 ```
 Für spätere Updates:
 ```bash
-cd /addons/limit_manager
+cd /addons/unifi_limit_manager
 git pull origin main
 ha store reload
 ```
@@ -188,3 +195,11 @@ Danach im Add-on auf **Neu erstellen (Rebuild)** klicken.
   - `GET /proxy/network/api/s/{site}/rest/user` (known/offline clients)
   - `GET /proxy/network/v2/api/site/{site}/clients/active` (resolved fingerprint display/model names like `Apple iPhone 11`)
   - `POST /proxy/network/api/s/{site}/cmd/stamgr` (`block-sta` / `unblock-sta`)
+
+---
+
+## Contributing & License
+
+- Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+- Home Assistant add-on documentation: [DOCS.md](DOCS.md).
+- Released under the [MIT License](LICENSE).

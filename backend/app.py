@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Entrypoint for UniFi Tageslimit Manager."""
+"""Entrypoint for UniFi Limit Manager."""
 
 from __future__ import annotations
 
@@ -57,7 +57,7 @@ def main() -> None:
     signal.signal(signal.SIGTERM, _handle_shutdown)
     signal.signal(signal.SIGINT, _handle_shutdown)
 
-    print(f"UniFi Quota Manager läuft auf http://127.0.0.1:{config.listen_port}")
+    print(f"UniFi Limit Manager läuft auf http://127.0.0.1:{config.listen_port}")
     print(f"Datenbank: {db.db_path}")
     if generated_password and user:
         print(f"Initial-Account erstellt: {user['email']} | Einmalpasswort: {generated_password}")

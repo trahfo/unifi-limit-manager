@@ -148,9 +148,7 @@ class QuotaManagerTests(unittest.TestCase):
                         {"device_name": "Phone", "mac": "bb:bb:bb:bb:bb:02"},
                     ],
                 })
-                default_id = st["rules"][0]["id"]
                 rule_id = st["rules"][-1]["id"]
-            mgr.delete_rule(default_id)
 
             fake.clients = [
                 make_client("aa:aa:aa:aa:aa:01", "Laptop", 200 * MB, 100 * MB),  # +150 MB

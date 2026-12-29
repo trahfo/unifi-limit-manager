@@ -68,7 +68,7 @@ class HttpApiTests(unittest.TestCase):
 
         self.db = Database(self.config.db_file)
         self.auth = AuthService(self.db, hasher=PasswordHasher(n=1024, r=8, p=1))
-        self.auth.ensure_default_user("fam@sommerhuber.name", "InitialPass123!")
+        self.auth.ensure_default_user("admin@example.com", "InitialPass123!")
         self.mgr = QuotaManager(self.db, FakeUniFiClient(), self.config)
         self.server = create_server("127.0.0.1", 0, self.mgr, self.auth, self.config.static_dir)
         self.port = self.server.server_address[1]
@@ -134,11 +134,11 @@ class HttpApiTests(unittest.TestCase):
             self.assertEqual(code, 401, f"{method} {path} should require auth")
 
         # Wrong password -> 401
-        code, _, _ = self._req("POST", "/api/auth/login", {"email": "fam@sommerhuber.name", "password": "wrong"})
+        code, _, _ = self._req("POST", "/api/auth/login", {"email": "admin@example.com", "password": "wrong"})
         self.assertEqual(code, 401)
 
         # Valid login sets HttpOnly, SameSite=Lax cookie
-        code, data, hdrs = self._req("POST", "/api/auth/login", {"email": "fam@sommerhuber.name", "password": "InitialPass123!"})
+        code, data, hdrs = self._req("POST", "/api/auth/login", {"email": "admin@example.com", "password": "InitialPass123!"})
         self.assertEqual(code, 200)
         self.assertTrue(data["authenticated"])
         set_cookie = hdrs.get("Set-Cookie", "")
@@ -203,9 +203,9 @@ class HttpApiTests(unittest.TestCase):
         self.assertEqual(code, 401)
 
         # Old password fails, new password succeeds
-        code, _, _ = self._req("POST", "/api/auth/login", {"email": "fam@sommerhuber.name", "password": "InitialPass123!"})
+        code, _, _ = self._req("POST", "/api/auth/login", {"email": "admin@example.com", "password": "InitialPass123!"})
         self.assertEqual(code, 401)
-        code, data, _ = self._req("POST", "/api/auth/login", {"email": "fam@sommerhuber.name", "password": "UpdatedPass456!"})
+        code, data, _ = self._req("POST", "/api/auth/login", {"email": "admin@example.com", "password": "UpdatedPass456!"})
         self.assertEqual(code, 200)
         self.assertTrue(data["authenticated"])
 
@@ -214,7 +214,7 @@ class HttpApiTests(unittest.TestCase):
         code, _, hdrs = self._req(
             "POST",
             "/api/auth/login",
-            {"email": "fam@sommerhuber.name", "password": "InitialPass123!"},
+            {"email": "admin@example.com", "password": "InitialPass123!"},
             extra_headers={"X-Forwarded-Proto": "https, http"},
         )
         self.assertEqual(code, 200)
