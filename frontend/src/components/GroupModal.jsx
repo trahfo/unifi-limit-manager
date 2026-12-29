@@ -20,6 +20,7 @@ export default function GroupModal({
 }) {
   const isEdit = mode === 'edit' && Boolean(rule);
   const [name, setName] = useState('');
+  const [slug, setSlug] = useState('');
   const [dailyLimitMb, setDailyLimitMb] = useState(500);
   const [resetTime, setResetTime] = useState('05:00');
   const [enabled, setEnabled] = useState(true);
@@ -37,12 +38,14 @@ export default function GroupModal({
     setDevMac('');
     if (isEdit && rule) {
       setName(rule.name || '');
+      setSlug(rule.slug || '');
       setDailyLimitMb(rule.daily_limit_mb ?? 500);
       setResetTime(rule.reset_time || '05:00');
       setEnabled(Boolean(rule.enabled));
       setDraftDevices([]);
     } else {
       setName('');
+      setSlug('');
       setDailyLimitMb(500);
       setResetTime('05:00');
       setEnabled(true);
@@ -75,6 +78,7 @@ export default function GroupModal({
       }
       const ok = await onUpdate(rule.id, {
         name: name.trim(),
+        slug: slug.trim(),
         daily_limit_mb: Number(dailyLimitMb),
         reset_time: resetTime,
         enabled: Boolean(enabled),
@@ -94,6 +98,7 @@ export default function GroupModal({
     const groupName = name.trim() || devicesToSave[0].device_name;
     const ok = await onCreate({
       name: groupName,
+      slug: slug.trim(),
       devices: devicesToSave,
       daily_limit_mb: Number(dailyLimitMb),
       reset_time: resetTime,
@@ -145,6 +150,15 @@ export default function GroupModal({
               value={resetTime}
               onChange={(e) => setResetTime(e.target.value)}
               required
+            />
+          </div>
+          <div className="field">
+            <label>Status-URL Slug (optional)</label>
+            <input
+              type="text"
+              placeholder="automatisch, z. B. vitus"
+              value={slug}
+              onChange={(e) => setSlug(e.target.value)}
             />
           </div>
         </div>

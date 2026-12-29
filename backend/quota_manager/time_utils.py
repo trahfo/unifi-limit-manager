@@ -2,9 +2,56 @@
 
 from __future__ import annotations
 
+import re
+import unicodedata
 import uuid
 from datetime import datetime, timedelta
 from typing import Any
+
+RESERVED_SLUGS = frozenset({
+    "api",
+    "up",
+    "status",
+    "assets",
+    "static",
+    "favicon",
+    "health",
+    "index",
+    "admin",
+})
+
+_UMLAUT_MAP = str.maketrans({
+    "ä": "ae",
+    "ö": "oe",
+    "ü": "ue",
+    "ß": "ss",
+    "Ä": "ae",
+    "Ö": "oe",
+    "Ü": "ue",
+})
+
+
+def slugify(value: str, fallback: str = "gruppe") -> str:
+    """Convert a group name into a clean, URL-safe lowercase slug."""
+    raw = (value or "").strip().translate(_UMLAUT_MAP)
+    ascii_text = unicodedata.normalize("NFKD", raw).encode("ascii", "ignore").decode("ascii")
+    slug = re.sub(r"[^a-z0-9]+", "-", ascii_text.lower()).strip("-")
+    if not slug:
+        slug = fallback
+    if slug in RESERVED_SLUGS:
+        slug = f"{slug}-gruppe"
+    return slug
+
+
+def unique_slug(value: str, existing_slugs: set[str], fallback: str = "gruppe") -> str:
+    """Return a unique URL-safe slug that does not collide with existing_slugs."""
+    base = slugify(value, fallback=fallback)
+    if base not in existing_slugs:
+        return base
+    counter = 2
+    while f"{base}-{counter}" in existing_slugs:
+        counter += 1
+    return f"{base}-{counter}"
 
 
 def now_local() -> datetime:

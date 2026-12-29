@@ -24,6 +24,8 @@ from .time_utils import (
     next_reset_time,
     now_iso,
     now_local,
+    slugify,
+    unique_slug,
 )
 from .unifi_client import UniFiClient
 
@@ -400,6 +402,7 @@ class QuotaManager:
         return {
             "id": rule["id"],
             "name": rule.get("name", "Gruppe"),
+            "slug": rule.get("slug") or slugify(rule.get("name", "Gruppe")),
             "daily_limit_mb": daily_mb,
             "bonus_mb": bonus_mb,
             "reset_time": rule.get("reset_time", "05:00"),
@@ -480,6 +483,7 @@ class QuotaManager:
         rule = {
             "id": str(uuid.uuid4()),
             "name": group_name,
+            "slug": "",
             "daily_limit_mb": limit_mb,
             "bonus_mb": bonus_mb,
             "reset_time": reset_time,
@@ -488,9 +492,11 @@ class QuotaManager:
             "devices": devices,
         }
         with self.lock:
+            raw_slug = str(payload.get("slug") or "").strip() or group_name
+            rule["slug"] = self._generate_unique_slug_unlocked(raw_slug)
             self.state["rules"].append(rule)
             dev_names = ", ".join(d["device_name"] for d in devices)
-            self._add_event_unlocked("info", f"Gruppe angelegt: „{group_name}“ ({dev_names}) — {limit_mb:.0f} MB/Tag, Reset {reset_time}.")
+            self._add_event_unlocked("info", f"Gruppe angelegt: „{group_name}“ (/{rule['slug']}, {dev_names}) — {limit_mb:.0f} MB/Tag, Reset {reset_time}.")
             self._save_state_unlocked()
         self.poll_once()
         return self.get_state()
@@ -503,6 +509,12 @@ class QuotaManager:
                 if not name:
                     raise ValueError("Gruppenname darf nicht leer sein.")
                 rule["name"] = name
+            if "slug" in payload:
+                raw_slug = str(payload.get("slug") or "").strip()
+                slug_source = raw_slug if raw_slug else rule["name"]
+                rule["slug"] = self._generate_unique_slug_unlocked(slug_source, exclude_rule_id=rule["id"])
+            elif not (rule.get("slug") or "").strip():
+                rule["slug"] = self._generate_unique_slug_unlocked(rule["name"], exclude_rule_id=rule["id"])
             if "daily_limit_mb" in payload:
                 rule["daily_limit_mb"] = validate_finite_float(
                     payload["daily_limit_mb"], field="daily_limit_mb", minimum=1.0
@@ -642,6 +654,58 @@ class QuotaManager:
         if unifi_changed:
             self.poll_once()
         return self.get_state()
+
+    def _generate_unique_slug_unlocked(self, base: str, exclude_rule_id: str | None = None) -> str:
+        existing = {
+            (r.get("slug") or "").strip().lower()
+            for r in self.state["rules"]
+            if r.get("id") != exclude_rule_id and (r.get("slug") or "").strip()
+        }
+        return unique_slug(base, existing)
+
+    def get_public_rule_status(self, slug: str) -> dict[str, Any] | None:
+        """Return minimal read-only quota status for a group identified by its URL slug."""
+        normalized = (slug or "").strip().lower()
+        if not normalized:
+            return None
+        ref = now_local()
+        with self.lock:
+            target = None
+            for rule in self.state["rules"]:
+                rule_slug = (rule.get("slug") or slugify(rule.get("name", "Gruppe"))).strip().lower()
+                if rule_slug == normalized:
+                    target = rule
+                    break
+            if target is None:
+                return None
+
+            devices = target.get("devices", [])
+            total_used_bytes = sum(int(d.get("used_bytes_today", 0)) for d in devices)
+            daily_mb = float(target.get("daily_limit_mb", 500))
+            bonus_mb = float(target.get("bonus_mb", 0))
+            effective_mb = max(0.0, daily_mb + bonus_mb)
+            used_mb = total_used_bytes / MB
+            remaining_mb = max(0.0, effective_mb - used_mb)
+            percent = (used_mb / effective_mb * 100.0) if effective_mb > 0 else 100.0
+            reset_time = target.get("reset_time", "05:00")
+            return {
+                "slug": (target.get("slug") or slugify(target.get("name", "Gruppe"))).strip().lower(),
+                "name": target.get("name", "Gruppe"),
+                "enabled": bool(target.get("enabled", True)),
+                "is_blocked": any(bool(d.get("is_blocked")) for d in devices),
+                "daily_limit_mb": daily_mb,
+                "bonus_mb": bonus_mb,
+                "effective_limit_mb": round(effective_mb, 2),
+                "used_mb": round(used_mb, 2),
+                "remaining_mb": round(remaining_mb, 2),
+                "percent_used": round(min(percent, 999.0), 1),
+                "reset_time": reset_time,
+                "next_reset_at": next_reset_time(reset_time, ref).isoformat(timespec="seconds"),
+                "device_count": len(devices),
+                "online_count": sum(1 for d in devices if d.get("online")),
+                "last_poll_at": self.state["status"].get("last_poll_at"),
+                "dry_run": bool(self.state["settings"].get("dry_run", True)),
+            }
 
     def _find_rule_unlocked(self, rule_id: str) -> dict[str, Any]:
         for r in self.state["rules"]:

@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .config import MAX_EVENTS
-from .time_utils import compute_last_reset_boundary, device_key, migrate_rule, now_iso, now_local
+from .time_utils import compute_last_reset_boundary, device_key, migrate_rule, now_iso, now_local, unique_slug
 
 
 class Database:
@@ -48,6 +48,7 @@ class Database:
             migrations: list[tuple[int, str, Callable[[sqlite3.Connection], None]]] = [
                 (1, "001_initial_schema", self._migration_001_initial_schema),
                 (2, "002_session_metadata", self._migration_002_session_metadata),
+                (3, "003_group_slug", self._migration_003_group_slug),
             ]
             for version, name, fn in migrations:
                 if version in applied:
@@ -138,6 +139,26 @@ class Database:
             conn.execute("ALTER TABLE sessions ADD COLUMN ip_address TEXT NOT NULL DEFAULT ''")
         if "user_agent" not in cols:
             conn.execute("ALTER TABLE sessions ADD COLUMN user_agent TEXT NOT NULL DEFAULT ''")
+
+    @staticmethod
+    def _migration_003_group_slug(conn: sqlite3.Connection) -> None:
+        cols = {
+            row[1]
+            for row in conn.execute("PRAGMA table_info(groups)").fetchall()
+        }
+        if "slug" not in cols:
+            conn.execute("ALTER TABLE groups ADD COLUMN slug TEXT NOT NULL DEFAULT ''")
+        rows = conn.execute(
+            "SELECT id, name, slug FROM groups ORDER BY position ASC, rowid ASC"
+        ).fetchall()
+        used_slugs: set[str] = set()
+        for row in rows:
+            candidate = (row["slug"] or "").strip() or row["name"] or "gruppe"
+            slug = unique_slug(candidate, used_slugs)
+            used_slugs.add(slug)
+            if slug != row["slug"]:
+                conn.execute("UPDATE groups SET slug = ? WHERE id = ?", (slug, row["id"]))
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_groups_slug ON groups(slug)")
 
     def get_schema_version(self) -> int:
         with self.lock:
@@ -267,6 +288,7 @@ class Database:
                 {
                     "id": gr["id"],
                     "name": gr["name"],
+                    "slug": (gr["slug"] or "").strip().lower(),
                     "daily_limit_mb": float(gr["daily_limit_mb"]),
                     "bonus_mb": float(gr["bonus_mb"] or 0),
                     "reset_time": gr["reset_time"] or "05:00",
@@ -324,14 +346,20 @@ class Database:
         for obsolete_id in existing_ids - keep_ids:
             self.conn.execute("DELETE FROM groups WHERE id = ?", (obsolete_id,))
 
+        used_slugs: set[str] = set()
         for idx, rule in enumerate(rules):
             reset_time = rule.get("reset_time", "05:00")
+            slug_candidate = (rule.get("slug") or "").strip() or rule.get("name", "Gruppe")
+            slug = unique_slug(slug_candidate, used_slugs)
+            used_slugs.add(slug)
+            rule["slug"] = slug
             self.conn.execute(
                 """
-                INSERT INTO groups (id, name, daily_limit_mb, bonus_mb, reset_time, enabled, last_reset_boundary, position)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO groups (id, name, slug, daily_limit_mb, bonus_mb, reset_time, enabled, last_reset_boundary, position)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     name = excluded.name,
+                    slug = excluded.slug,
                     daily_limit_mb = excluded.daily_limit_mb,
                     bonus_mb = excluded.bonus_mb,
                     reset_time = excluded.reset_time,
@@ -342,6 +370,7 @@ class Database:
                 (
                     rule["id"],
                     rule.get("name", "Gruppe"),
+                    slug,
                     float(rule.get("daily_limit_mb", 500)),
                     float(rule.get("bonus_mb", 0)),
                     reset_time,

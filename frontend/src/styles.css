@@ -85,6 +85,16 @@ body {
   line-height: 1.4;
 }
 
+.slug-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.12);
+  border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
 .subtitle {
   margin: 4px 0 0;
   color: var(--muted);

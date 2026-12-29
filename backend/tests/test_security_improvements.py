@@ -107,7 +107,7 @@ class SecurityAndMigrationsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             db = Database(Path(tmp) / "quota.db")
             try:
-                self.assertEqual(db.get_schema_version(), 2)
+                self.assertEqual(db.get_schema_version(), 3)
                 auth = AuthService(db, hasher=PasswordHasher(iterations=1_000))
                 user, _ = auth.ensure_default_user("admin@example.com", "StartPass123!")
                 assert user is not None

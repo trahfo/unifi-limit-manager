@@ -63,6 +63,12 @@ export default function GroupCard({
           <div className="meta">
             Gemeinsames Tageslimit für {rule.device_count}{' '}
             {rule.device_count === 1 ? 'Gerät' : 'Geräte'}
+            {rule.slug ? (
+              <>
+                {' · Status-URL: '}
+                <code className="slug-badge">/{rule.slug}</code>
+              </>
+            ) : null}
           </div>
         </div>
         <div className="btn-group">

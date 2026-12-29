@@ -1,5 +1,5 @@
 name: "UniFi Limit Manager"
-version: "1.2.1"
+version: "1.3.0"
 slug: "unifi_limit_manager"
 description: "Monitors daily Upload + Download data quotas per UniFi device group with automatic reset, Bonus MB, and 30-day history."
 url: "https://github.com/trahfo/unifi-limit-manager"
@@ -16,6 +16,10 @@ panel_icon: "mdi:chart-donut"
 panel_title: "Datenlimit"
 ports:
   8099/tcp: null
+  8098/tcp: 8098
+ports_description:
+  8099/tcp: "Admin Web UI (optional, normally accessed via Ingress)"
+  8098/tcp: "Read-only Mini Status UI per group slug (no login, rate-limited)"
 options:
   unifi_host: "192.168.1.1"
   unifi_port: 443
@@ -24,6 +28,8 @@ options:
   unifi_verify_ssl: false
   poll_interval_seconds: 300
   dry_run: true
+  status_rate_limit_max: 30
+  status_rate_limit_window_seconds: 60
 schema:
   unifi_host: str
   unifi_port: port
@@ -32,3 +38,5 @@ schema:
   unifi_verify_ssl: bool
   poll_interval_seconds: int(30,3600)
   dry_run: bool
+  status_rate_limit_max: int(1,600)
+  status_rate_limit_window_seconds: int(1,3600)

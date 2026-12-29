@@ -13,6 +13,8 @@ Enforce daily **Upload + Download** data quotas across groups of UniFi Network c
 | `unifi_verify_ssl` | `false` | Verify TLS certificate (`false` for self-signed local certs) |
 | `poll_interval_seconds` | `300` | Poll interval in seconds (`30`–`3600`) |
 | `dry_run` | `true` | Test mode (`true` logs actions without actually blocking clients) |
+| `status_rate_limit_max` | `30` | Max requests per IP within the rate-limit window on port `8098` |
+| `status_rate_limit_window_seconds` | `60` | Sliding window duration (seconds) for status UI rate limiting |
 
 ## First Start
 
@@ -21,6 +23,17 @@ Enforce daily **Upload + Download** data quotas across groups of UniFi Network c
 3. Open **Data Limit** (*Datenlimit*) in the Home Assistant sidebar (Ingress).
 4. Sign in and set your own password under **Account & Security**.
 5. Create your device groups and verify usage in `dry_run` mode before switching to live blocking (`dry_run: false`).
+
+## Read-only Kids / VLAN Status UI (Port `8098`)
+
+A separate, read-only, rate-limited mini web interface runs on port `8098` with **no login required**:
+
+- Every group automatically gets a URL-safe slug (e.g. `Vitus` → `/vitus`), editable in the group modal.
+- Open `http://<home-assistant-ip>:8098/<slug>` to see the remaining quota, progress bar, used/limit/bonus MB, reset time, and status (`Aktiv` / `Gesperrt` / `Pausiert`).
+- JSON API: `GET http://<home-assistant-ip>:8098/api/status/<slug>`.
+- The root path `/` does **not** enumerate groups.
+- Admin endpoints, login, device MACs/IPs, and settings are **not** served on port `8098`.
+- **UniFi Firewall recommendation:** Allow only TCP `8098` from the `SOHU kids` / `KIDS` VLAN to your Home Assistant host IP, and keep `8099` / HA blocked from that VLAN.
 
 ## Healthcheck
 

@@ -34,6 +34,9 @@ class AppConfig:
     poll_interval_seconds: int = 300
     dry_run: bool = True
     listen_port: int = 8099
+    status_port: int = 8098
+    status_rate_limit_max: int = 30
+    status_rate_limit_window_seconds: int = 60
     data_dir: Path = Path(__file__).resolve().parent.parent.parent / "data"
     static_dir: Path = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
     default_admin_email: str = DEFAULT_ADMIN_EMAIL
@@ -62,6 +65,9 @@ class AppConfig:
             poll_interval_seconds=max(30, parse_int(os.environ.get("POLL_INTERVAL_SECONDS"), 300)),
             dry_run=parse_bool(os.environ.get("DRY_RUN"), True),
             listen_port=parse_int(os.environ.get("PORT"), 8099),
+            status_port=max(0, parse_int(os.environ.get("STATUS_PORT"), 8098)),
+            status_rate_limit_max=max(1, parse_int(os.environ.get("STATUS_RATE_LIMIT_MAX"), 30)),
+            status_rate_limit_window_seconds=max(1, parse_int(os.environ.get("STATUS_RATE_LIMIT_WINDOW_SECONDS"), 60)),
             data_dir=Path(data_dir_raw) if data_dir_raw else (base_dir / "data"),
             static_dir=Path(static_dir_raw) if static_dir_raw else (base_dir / "frontend" / "dist"),
             default_admin_email=(os.environ.get("ADMIN_EMAIL", DEFAULT_ADMIN_EMAIL).strip() or DEFAULT_ADMIN_EMAIL).lower(),
