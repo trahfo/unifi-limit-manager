@@ -2,6 +2,11 @@
 
 All notable changes to **UniFi Limit Manager** will be documented in this file.
 
+## [1.2.1] - 2026-12-29
+
+### Removed
+- Doppeltes Feld `Prüfintervall (Sekunden)` wieder aus den UniFi Gateway Einstellungen entfernt (wird weiterhin über das separate Intervall-Popup angepasst).
+
 ## [1.2.0] - 2026-12-29
 
 ### Added
